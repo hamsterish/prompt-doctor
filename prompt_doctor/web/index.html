@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Prompt Doctor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/static/styles.css?v=compare" />
+  </head>
+  <body>
+    <header class="top">
+      <div>
+        <p class="eyebrow">local · laptop</p>
+        <h1>Prompt Doctor</h1>
+      </div>
+      <p class="lede">
+        Scores your skills, prompts, and memories against the models you use here.
+        Tick the ones this machine should score. Nothing is written until you apply it.
+      </p>
+    </header>
+
+    <nav class="tabs" id="tabs">
+      <div class="tip-wrap">
+        <button type="button" class="tab on" data-tab="review" aria-describedby="review-tip">Review</button>
+        <div class="tip" id="review-tip" role="tooltip">Scan this machine, score files, and apply the ones you accept.</div>
+      </div>
+      <div class="tip-wrap">
+        <button type="button" class="tab" data-tab="bench" aria-describedby="bench-tip">Benchmark</button>
+        <div class="tip" id="bench-tip" role="tooltip">
+          Same questions before and after you apply. Measures time, tokens, and cost. Warmup is discarded. Writes are blocked.
+        </div>
+      </div>
+      <div class="tip-wrap">
+        <button type="button" class="tab" data-tab="compare" aria-describedby="compare-tip">Compare</button>
+        <div class="tip" id="compare-tip" role="tooltip">
+          Measure one model in a project folder. Each run gets a dated id and a note. Pair before and after. Independent of Review.
+        </div>
+      </div>
+    </nav>
+
+    <div class="job-strip">
+      <p class="job-note" id="job-note" hidden></p>
+      <ul class="apply-fails" id="apply-fails" hidden></ul>
+      <div class="progress" id="progress" hidden>
+        <div class="progress-head">
+          <p class="progress-title" id="progress-title"></p>
+          <p class="progress-eta" id="progress-eta"></p>
+        </div>
+        <div class="progress-track" id="progress-track">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <div class="progress-kinds" id="progress-kinds" hidden></div>
+        <div class="progress-meta">
+          <p class="progress-label" id="progress-label"></p>
+          <div class="progress-actions">
+            <div class="tip-wrap tip-end">
+              <button type="button" class="ghost follow-btn on" id="follow-latest" hidden aria-describedby="follow-latest-tip">Following latest</button>
+              <div class="tip" id="follow-latest-tip" role="tooltip">
+                When this is on, the review pane jumps to each file as it finishes scoring. Click a file on the left, or turn this off, to stay put.
+              </div>
+            </div>
+            <button type="button" id="pause-job" hidden>Pause</button>
+            <button type="button" class="ghost" id="stop-job" hidden>Stop now</button>
+            <button type="button" class="primary" id="resume-job" hidden>Resume</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="pane-review">
+      <section class="toolbar" id="toolbar">
+        <div class="stats" id="stats">Loading…</div>
+        <div class="actions">
+          <div class="tip-wrap">
+            <button type="button" data-job="scan" aria-describedby="scan-tip">Scan this machine</button>
+            <div class="tip" id="scan-tip" role="tooltip">Loading…</div>
+          </div>
+          <button type="button" data-job="ingest">Refresh best-practice rules</button>
+          <div class="tip-wrap">
+            <button type="button" class="primary" data-job="audit" aria-describedby="audit-tip">Run audit</button>
+            <div class="tip" id="audit-tip" role="tooltip">
+              If Needs a look still has pending or skipped suggestions, this only scores files not yet done for this pack. If that list is clear, it scores every file in the folders. Shift-click to re-score everything regardless.
+            </div>
+          </div>
+        </div>
+        <div class="spots" id="spots">
+          <div class="spots-head">
+            <p class="kicker roots-heading">Scan spots</p>
+            <button type="button" class="ghost" id="spot-add">Add folder</button>
+          </div>
+          <div class="spots-table-wrap">
+            <table class="spots-table" id="spots-table">
+              <thead>
+                <tr>
+                  <th>Folder</th>
+                  <th class="kind">Skills</th>
+                  <th class="kind">Prompts</th>
+                  <th class="kind">Memories</th>
+                  <th class="kind">Lessons</th>
+                  <th class="spots-drop"><span class="vh">Remove</span></th>
+                </tr>
+              </thead>
+              <tbody id="spots-body"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="scope-row" id="scope-row">
+          <span class="scope-now" id="scope-empty" hidden>Limited to</span>
+          <div class="scope-chips" id="scope-chips"></div>
+          <button type="button" class="ghost" id="scope-browse">Limit to folder</button>
+          <button type="button" class="ghost" id="scope-clear" hidden>Clear</button>
+        </div>
+        <div class="model-picks" id="model-picks" aria-label="Models to score"></div>
+      </section>
+
+      <main class="layout">
+        <aside class="inbox">
+          <div class="inbox-head">
+            <div class="inbox-title">
+              <h2>Needs a look</h2>
+              <div class="tip-wrap">
+                <button type="button" class="olive" id="apply-all" hidden aria-describedby="apply-all-tip">Apply all</button>
+                <div class="tip" id="apply-all-tip" role="tooltip">
+                  Write every pending suggestion still in this list. Skills, prompts, memories, and lessons. Does not follow the type chips.
+                </div>
+              </div>
+            </div>
+            <div class="filters" id="filters">
+              <button type="button" class="chip on" data-kind="">All</button>
+              <button type="button" class="chip" data-kind="skill">Skills</button>
+              <button type="button" class="chip" data-kind="prompt">Prompts</button>
+              <button type="button" class="chip" data-kind="memory">Memories</button>
+              <button type="button" class="chip" data-kind="lesson">Lessons</button>
+              <label class="show-applied">
+                <input type="checkbox" id="show-applied" />
+                Show applied
+              </label>
+            </div>
+          </div>
+          <ol id="inbox-list" class="inbox-list"></ol>
+          <p class="empty" id="inbox-empty" hidden>Nothing pending. Scan, then run an audit.</p>
+        </aside>
+
+        <section class="review" id="review">
+          <p class="empty-review">Pick something on the left. I'll show the scores, the why, and the suggested change.</p>
+        </section>
+      </main>
+    </div>
+
+    <section class="bench" id="bench" hidden>
+      <div class="bench-head">
+        <p class="bench-status" id="bench-status" hidden></p>
+        <div class="bench-actions">
+          <div class="tip-wrap">
+            <button type="button" class="ghost" id="bench-cwd" aria-describedby="bench-cwd-tip">
+              <span id="bench-cwd-label">Project folder</span>
+            </button>
+            <div class="tip" id="bench-cwd-tip" role="tooltip">
+              Claude Code runs the questions in this folder, so it loads the local CLAUDE.md, skills, and memory.
+            </div>
+          </div>
+          <div class="tip-wrap">
+            <button type="button" class="bench-run" id="bench-baseline" aria-describedby="bench-baseline-tip">Measure before apply</button>
+            <div class="tip" id="bench-baseline-tip" role="tooltip">Run the questions against the files as they are now, before you apply a batch.</div>
+          </div>
+          <div class="tip-wrap tip-end">
+            <button type="button" class="primary bench-run" id="bench-after" aria-describedby="bench-after-tip">Measure after apply</button>
+            <div class="tip" id="bench-after-tip" role="tooltip">Run the same questions after you apply. Compare with the before measurement.</div>
+          </div>
+        </div>
+      </div>
+      <div class="bench-table-wrap" id="bench-table"></div>
+      <details class="bench-topics" id="bench-topics">
+        <summary>
+          <span class="tip-wrap">
+            Questions
+            <span class="tip" role="tooltip">Each question should need a CLAUDE.md, a skill, and a memory. Edit them to match what you actually ask.</span>
+          </span>
+        </summary>
+        <label class="bench-repeats">
+          <span class="tip-wrap">
+            Runs per question
+            <span class="tip" role="tooltip">Warmup is discarded. The table shows the median of these measured runs.</span>
+          </span>
+          <input type="number" id="bench-repeats" min="1" max="9" />
+        </label>
+        <ol id="bench-topic-list" class="bench-topic-list"></ol>
+        <div class="finding-actions">
+          <div class="tip-wrap">
+            <button type="button" class="ghost" id="bench-add-topic" aria-describedby="bench-add-tip">Add a question</button>
+            <div class="tip" id="bench-add-tip" role="tooltip">Add a blank title and prompt to the list. Save questions to keep it.</div>
+          </div>
+          <div class="tip-wrap">
+            <button type="button" class="ghost bench-run" id="bench-generate" aria-describedby="bench-generate-tip">Suggest from this machine</button>
+            <div class="tip" id="bench-generate-tip" role="tooltip">Drafts questions from local CLAUDE.md, skills, and memory. Confirms before replacing the list.</div>
+          </div>
+          <button type="button" class="primary" id="bench-save-topics">Save questions</button>
+        </div>
+      </details>
+    </section>
+
+    <section class="bench" id="compare" hidden>
+      <p class="bench-hint">
+        One model, a project folder, the same questions. Each run gets a dated id and a note.
+        Independent of Review — nothing here waits on Apply.
+      </p>
+      <div class="bench-head">
+        <p class="bench-status" id="compare-status" hidden></p>
+        <div class="bench-actions">
+          <label class="compare-model">
+            <span class="tip-wrap">
+              Model
+              <span class="tip" role="tooltip">This run uses only this model. Pick another model for a separate run.</span>
+            </span>
+            <select id="compare-model"></select>
+          </label>
+          <div class="tip-wrap">
+            <button type="button" class="ghost" id="compare-cwd" aria-describedby="compare-cwd-tip">
+              <span id="compare-cwd-label">Project folder</span>
+            </button>
+            <div class="tip" id="compare-cwd-tip" role="tooltip">
+              Claude Code runs the questions in this folder, so it loads the local CLAUDE.md, skills, and memory.
+            </div>
+          </div>
+          <div class="tip-wrap">
+            <button type="button" class="compare-run" id="compare-baseline" aria-describedby="compare-baseline-tip">Measure before</button>
+            <div class="tip" id="compare-baseline-tip" role="tooltip">Run the questions now. The run id is the UTC date and time.</div>
+          </div>
+          <div class="tip-wrap tip-end">
+            <button type="button" class="primary compare-run" id="compare-after" aria-describedby="compare-after-tip">Measure after</button>
+            <div class="tip" id="compare-after-tip" role="tooltip">Run the same questions again and pair with the latest before for this model and folder.</div>
+          </div>
+        </div>
+      </div>
+      <label class="compare-note">
+        <span class="tip-wrap">
+          Note for this run
+          <span class="tip" role="tooltip">Required. What this run is, or what changed since the before run.</span>
+        </span>
+        <input type="text" id="compare-note" maxlength="240" placeholder="What this run is, or what changed" />
+      </label>
+      <p class="bench-hint" id="compare-warning" hidden></p>
+      <div class="bench-table-wrap" id="compare-table"></div>
+      <div class="compare-history">
+        <h2>Runs</h2>
+        <p class="bench-hint">Click a run to show it in the table. After runs pair with the before they were linked to.</p>
+        <ol id="compare-run-list" class="compare-run-list"></ol>
+      </div>
+      <details class="bench-topics" id="compare-topics">
+        <summary>
+          <span class="tip-wrap">
+            Questions
+            <span class="tip" role="tooltip">Each question should need a CLAUDE.md, a skill, and a memory. These are separate from the Benchmark tab.</span>
+          </span>
+        </summary>
+        <label class="bench-repeats">
+          <span class="tip-wrap">
+            Runs per question
+            <span class="tip" role="tooltip">Warmup is discarded. The table shows the median of these measured runs.</span>
+          </span>
+          <input type="number" id="compare-repeats" min="1" max="9" />
+        </label>
+        <ol id="compare-topic-list" class="bench-topic-list"></ol>
+        <div class="finding-actions">
+          <div class="tip-wrap">
+            <button type="button" class="ghost" id="compare-add-topic" aria-describedby="compare-add-tip">Add a question</button>
+            <div class="tip" id="compare-add-tip" role="tooltip">Add a blank title and prompt to the list. Save questions to keep it.</div>
+          </div>
+          <div class="tip-wrap">
+            <button type="button" class="ghost compare-run" id="compare-generate" aria-describedby="compare-generate-tip">Suggest from this machine</button>
+            <div class="tip" id="compare-generate-tip" role="tooltip">Drafts questions from local CLAUDE.md, skills, and memory. Confirms before replacing the list. Does not change Benchmark questions.</div>
+          </div>
+          <button type="button" class="primary" id="compare-save-topics">Save questions</button>
+        </div>
+      </details>
+    </section>
+
+    <div class="picker" id="picker" hidden>
+      <div class="picker-card">
+        <div class="picker-head">
+          <button type="button" id="picker-up">Up</button>
+          <p class="path" id="picker-path"></p>
+          <button type="button" class="ghost" id="picker-close">Close</button>
+        </div>
+        <ol id="picker-list" class="picker-list"></ol>
+        <div class="picker-actions">
+          <button type="button" class="ghost" id="picker-native">Open Finder</button>
+          <button type="button" class="primary" id="picker-choose">Add this folder</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="/static/app.js?v=compare"></script>
+  </body>
+</html>

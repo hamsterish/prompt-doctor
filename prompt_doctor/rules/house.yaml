@@ -1,0 +1,55 @@
+rules:
+  - id: house/skills-evergreen
+    title: Time-bound snapshot living in a skill
+    models: []
+    kinds: [skill]
+    axis: bug
+    severity: high
+    check: Skills that snapshot live state, "verified on DATE", specific PR/issue numbers, AMI ids as current truth, or replica counts. Skills should hold durable mechanism; dated state belongs in memory.
+    fix_hint: Restate the durable fact ("this config drifts, re-read the live file") and move the snapshot out. Do not replace a stale snapshot with a new dated one.
+    source_url: house
+    quote: Skills hold durable, timeless knowledge. They are not a place for time-bound state.
+
+  - id: house/memory-not-skill
+    title: Durable mechanism parked in a memory file
+    models: []
+    kinds: [memory, lesson]
+    axis: efficiency
+    severity: medium
+    check: Memory/lesson that explains how a system works forever, rather than a correction or a session-specific fact. That belongs in a skill.
+    fix_hint: Propose moving the durable part to the matching skill. Keep only the time-bound remainder in memory.
+    source_url: house
+    quote: The durable mechanism goes in the skill. Anything time-bound goes to memory.
+
+  - id: house/lesson-duplicates-skill
+    title: Lesson repeats a skill
+    models: []
+    kinds: [memory, lesson]
+    axis: efficiency
+    severity: medium
+    check: A memory or lesson that restates something already in a skill, without adding a correction.
+    fix_hint: Delete the duplicate, or turn it into the one-line correction that the skill was missing.
+    source_url: house
+    quote: Don't save what the repo or chat history already records; update an existing note rather than creating a duplicate.
+
+  - id: house/repeated-instructions
+    title: Same instruction written twice
+    models: []
+    kinds: [skill, prompt, memory, lesson]
+    axis: efficiency
+    severity: medium
+    check: The same rule, procedure, or constraint appears more than once in this file (copy-pasted paragraphs, restated bullets, duplicated "always/never" lines).
+    fix_hint: Keep the strongest copy and delete the rest. Do not merge into a longer version of the same text.
+    source_url: house
+    quote: Say it once. Repeated instructions cost tokens and drift out of sync.
+
+  - id: house/duplicate-artifact
+    title: Overlaps another local artifact
+    models: []
+    kinds: [skill, prompt, memory, lesson]
+    axis: efficiency
+    severity: high
+    check: This file duplicates another skill/prompt/memory on disk (same content, or the same procedure under two names). Use the sibling catalog. Do not flag shared boilerplate of a few lines.
+    fix_hint: Point at the other path. Keep one source of truth. Quote a unique line so a human can delete or slim this copy.
+    source_url: house
+    quote: One source of truth. Overlapping artifacts waste context every session.

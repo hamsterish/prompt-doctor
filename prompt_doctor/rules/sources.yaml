@@ -1,0 +1,13 @@
+sources:
+  - id: claude-shared
+    url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices
+  - id: claude-fable-5
+    url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5
+  - id: claude-opus-5
+    url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5
+  - id: claude-sonnet-5
+    url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5
+  - id: cursor-grok-4-6
+    url: https://cursor.com/help/models-and-usage/grok-4-6
+  - id: xai-grok-4-6
+    url: https://docs.x.ai/developers/grok-4-6

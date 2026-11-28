@@ -1,0 +1,280 @@
+pack_id: seed
+fetched_at: "2026-08-24T00:00:00Z"
+sources:
+  - id: claude-shared
+    url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices
+    status: seed
+  - id: claude-fable-5
+    url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5
+    status: seed
+  - id: claude-opus-5
+    url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5
+    status: seed
+  - id: claude-sonnet-5
+    url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5
+    status: seed
+  - id: cursor-grok-4-6
+    url: https://cursor.com/help/models-and-usage/grok-4-6
+    status: seed
+rules:
+  - id: shared/be-clear-and-direct
+    title: Vague ask, no output shape
+    models: []
+    kinds: [skill, prompt]
+    axis: efficiency
+    severity: medium
+    check: Instructions that say what to work on but not the output format, constraints, or done bar.
+    fix_hint: State the desired output, constraints, and what done looks like. Numbered steps if order matters.
+    source_url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices
+    quote: Be specific about the desired output format and constraints.
+
+  - id: shared/explain-why
+    title: Bare NEVER/ALWAYS with no reason
+    models: []
+    kinds: [skill, prompt]
+    axis: efficiency
+    severity: low
+    check: Absolute bans or commands with no motivation. Claude generalizes better from the reason.
+    fix_hint: Add one clause explaining why the constraint exists.
+    source_url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices
+    quote: Providing context or motivation behind your instructions can help Claude better understand your goals.
+
+  - id: shared/contradictions
+    title: Instructions that fight each other
+    models: []
+    kinds: [skill, prompt, memory, lesson]
+    axis: bug
+    severity: high
+    check: Two rules in the same artifact that cannot both be followed, or a memory that reverses a skill without saying so.
+    fix_hint: Keep one rule. Say which wins. Delete the other.
+    source_url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices
+    quote: If they'd be confused, Claude will be too.
+
+  - id: fable-5/no-reasoning-extraction
+    title: Asks the model to echo its thinking
+    models: [fable-5]
+    kinds: [skill, prompt]
+    axis: bug
+    severity: high
+    check: Prompts or skills that tell the model to transcribe, reproduce, or explain internal reasoning as response text. Triggers reasoning_extraction refusals on Fable 5.
+    fix_hint: Delete those instructions. Read thinking blocks if you need reasoning visibility. Use a send-to-user tool for progress.
+    source_url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5
+    quote: Don't instruct Claude to reproduce its reasoning in the response.
+
+  - id: fable-5/over-prescriptive
+    title: Skill written for a weaker model
+    models: [fable-5]
+    kinds: [skill, prompt]
+    axis: efficiency
+    severity: high
+    check: Long enumerated behavior lists, step-by-step micro-management, or scaffolding that Fable 5 already does. Anthropic says skills for prior models are often too prescriptive and can degrade output.
+    fix_hint: Cut to a brief instruction plus the invariant. Leave the procedure to the model.
+    source_url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5
+    quote: Skills developed for prior models are often too prescriptive for Claude Fable 5 and can degrade output quality.
+
+  - id: fable-5/brief-not-enumerated
+    title: Enumerates every behavior by name
+    models: [fable-5]
+    kinds: [skill, prompt]
+    axis: efficiency
+    severity: medium
+    check: Lists of "don't survey options, don't write narrating comments, don't pad PRs" when one brevity instruction would cover them.
+    fix_hint: Replace the list with one short outcome-first instruction.
+    source_url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5
+    quote: Steer most behaviors with a brief instruction rather than enumerating each behavior by name.
+
+  - id: fable-5/act-when-enough
+    title: Invites overplanning on ambiguous work
+    models: [fable-5]
+    kinds: [skill, prompt]
+    axis: efficiency
+    severity: medium
+    check: No instruction to act once enough is known. Fable 5 can re-derive facts, re-litigate decisions, and narrate unused options.
+    fix_hint: Add that it should act when it has enough, not re-derive established facts, and recommend rather than survey.
+    source_url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5
+    quote: When you have enough information to act, act.
+
+  - id: fable-5/ground-progress
+    title: Long-run status with no evidence rule
+    models: [fable-5]
+    kinds: [skill, prompt]
+    axis: bug
+    severity: medium
+    check: Long-running or autonomous skills that report progress without requiring a tool-result audit.
+    fix_hint: Before reporting progress, audit each claim against a tool result from this session.
+    source_url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5
+    quote: Before reporting progress, audit each claim against a tool result from this session.
+
+  - id: fable-5/explicit-boundaries
+    title: No stop line for unrequested actions
+    models: [fable-5]
+    kinds: [skill, prompt]
+    axis: bug
+    severity: medium
+    check: Diagnostic or Q&A skills that do not say "report and stop" when the user did not ask for a change. Fable 5 can draft emails, make git backups, or apply fixes unasked.
+    fix_hint: When the user is describing a problem rather than requesting a change, the deliverable is the assessment. Don't apply a fix until they ask.
+    source_url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5
+    quote: When the user is describing a problem, asking a question, or thinking out loud rather than requesting a change, the deliverable is your assessment.
+
+  - id: fable-5/memory-shape
+    title: Memory notes are not shaped for Fable 5
+    models: [fable-5]
+    kinds: [memory, lesson]
+    axis: efficiency
+    severity: low
+    check: Lessons that dump chat history, duplicate the repo, or don't lead with a one-line summary.
+    fix_hint: One lesson per file, one-line summary at the top, record why it mattered, update instead of duplicating, delete notes that are wrong.
+    source_url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5
+    quote: Store one lesson per file with a one-line summary at the top.
+
+  - id: opus-5/no-extra-verify
+    title: Explicit verification / double-check steps
+    models: [opus-5]
+    kinds: [skill, prompt]
+    axis: efficiency
+    severity: high
+    check: >
+      Phrases like include a final verification step, use a subagent to verify,
+      double-check your answer, or re-verify before responding. Opus 5 already
+      verifies; these cause over-verification.
+    fix_hint: Remove the verification instruction. Keep real acceptance criteria if the task needs a done bar.
+    source_url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5
+    quote: If your prompt contains explicit verification instructions, remove them.
+
+  - id: opus-5/explicit-length
+    title: No length control for a chatty default
+    models: [opus-5]
+    kinds: [skill, prompt]
+    axis: efficiency
+    severity: medium
+    check: User-facing skills with no conciseness instruction. Effort does not shorten visible replies on Opus 5.
+    fix_hint: Add a short keep-it-brief instruction, and a reminder near the end of long system prompts.
+    source_url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5
+    quote: To control response length, prompt for it explicitly.
+
+  - id: opus-5/constrain-scope
+    title: Narrow task with no scope fence
+    models: [opus-5]
+    kinds: [skill, prompt]
+    axis: bug
+    severity: medium
+    check: Skills for small, well-specified jobs that do not tell Opus 5 to stay at the asked scope. It can add unrequested steps.
+    fix_hint: Deliver what was asked, at the scope intended. Finish the whole task, stop short of extras.
+    source_url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5
+    quote: Deliver what was asked, at the scope intended.
+
+  - id: opus-5/cap-subagents
+    title: Delegation with no cap
+    models: [opus-5]
+    kinds: [skill, prompt]
+    axis: efficiency
+    severity: medium
+    check: Agentic skills that mention subagents without saying when not to spawn them. Opus 5 delegates readily and that multiplies cost on small work.
+    fix_hint: Delegate only for large independent tracks. Do not use subagents to verify your own work.
+    source_url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5
+    quote: Delegate to a subagent only for large tasks that are genuinely independent and parallelizable.
+
+  - id: opus-5/no-dont-think
+    title: Do not think / do not reason instruction
+    models: [opus-5]
+    kinds: [skill, prompt]
+    axis: bug
+    severity: high
+    check: Rules that tell the model not to think or not to reason. With thinking disabled this increases internal XML leaking into the visible reply.
+    fix_hint: Delete the instruction. Control cost with effort, not by banning thinking.
+    source_url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5
+    quote: If your system prompt contains a rule instructing the model not to think or not to reason, remove it.
+
+  - id: sonnet-5/no-manual-thinking-budget
+    title: Manual extended-thinking budget
+    models: [sonnet-5]
+    kinds: [skill, prompt]
+    axis: bug
+    severity: high
+    check: Instructions or examples that set thinking type enabled with budget_tokens. Sonnet 5 returns 400 for that.
+    fix_hint: Use adaptive thinking plus the effort parameter. Do not document budget_tokens for Sonnet 5.
+    source_url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5
+    quote: Manual extended thinking is not supported on Claude Sonnet 5 and returns a 400 error.
+
+  - id: sonnet-5/tool-nudge
+    title: Relies on tools but assumes thinking-off still searches
+    models: [sonnet-5]
+    kinds: [skill, prompt]
+    axis: bug
+    severity: medium
+    check: Tool-heavy skills with no explicit "use the tool" nudge, while also talking about thinking off or cheap/fast mode.
+    fix_hint: If thinking may be off, say when and how to call tools. Prefer thinking on at lower effort.
+    source_url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5
+    quote: With thinking disabled, the model is less likely to reach for tools or consider searching.
+
+  - id: sonnet-5/literal-scope
+    title: Instruction that must apply everywhere but doesn't say so
+    models: [sonnet-5]
+    kinds: [skill, prompt]
+    axis: bug
+    severity: medium
+    check: Formatting or policy stated once and assumed to apply to every section. Sonnet 5 is literal and will not silently generalize.
+    fix_hint: Say the scope ("apply this to every section, not just the first").
+    source_url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5
+    quote: It does not silently generalize an instruction from one item to another.
+
+  - id: sonnet-5/forced-progress
+    title: Forced progress scaffolding Sonnet 5 already does
+    models: [sonnet-5]
+    kinds: [skill, prompt]
+    axis: efficiency
+    severity: low
+    check: >
+      Forced lines such as after every N tool calls, summarize progress.
+      Sonnet 5 already gives regular updates.
+    fix_hint: Remove the scaffolding. Describe the update style you want if the default is wrong.
+    source_url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5
+    quote: If you've added scaffolding to force interim status messages, try removing it.
+
+  - id: sonnet-5/review-filter
+    title: Code-review prompt that filters before reporting
+    models: [sonnet-5, opus-5]
+    kinds: [skill, prompt]
+    axis: bug
+    severity: medium
+    check: >
+      Review skills that say only report high-severity, be conservative, or
+      don't nitpick. Sonnet 5 and Opus 5 follow that literally and drop real bugs.
+    fix_hint: Report every issue with confidence and severity. Filter in a later pass.
+    source_url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5
+    quote: When a review prompt says only report high-severity issues, Claude Sonnet 5 may follow that instruction more faithfully.
+
+  - id: grok-4.6/acceptance-criteria
+    title: Long-run work with no done bar
+    models: [grok-4.6]
+    kinds: [skill, prompt]
+    axis: bug
+    severity: high
+    check: Agentic or coding skills that do not define what done looks like. Grok 4.6 keeps going; without acceptance criteria it cannot self-check.
+    fix_hint: Write the done bar before the procedure. Short instruction plus explicit acceptance criteria.
+    source_url: https://cursor.com/help/models-and-usage/grok-4-6
+    quote: Strong on ambitious long-running tasks on large codebases.
+
+  - id: grok-4.6/no-work-harder
+    title: Pep-talk filler
+    models: [grok-4.6]
+    kinds: [skill, prompt]
+    axis: efficiency
+    severity: low
+    check: >
+      Pep-talk filler such as work very hard, take a deep breath, this is
+      critical. Effort is the lever, not the pep talk.
+    fix_hint: Delete the filler. If the task is hard, say the acceptance criteria and the effort you want, not a motivational line.
+    source_url: https://cursor.com/help/models-and-usage/grok-4-6
+    quote: Higher effort lets the model think longer on difficult tasks.
+
+  - id: grok-4.6/short-plus-criteria
+    title: Long prompt that restates what Grok 4.6 already does
+    models: [grok-4.6]
+    kinds: [skill, prompt]
+    axis: efficiency
+    severity: medium
+    check: Very long skills that encode taste, extra verification loops, or encouragement to keep going. Grok 4.6 already stays with long work and follows many rules well.
+    fix_hint: Keep the invariants and the done bar. Cut restated taste and keep-working encouragement.
+    source_url: https://cursor.com/help/models-and-usage/grok-4-6
+    quote: Strong instruction-following even with many skills/rules.

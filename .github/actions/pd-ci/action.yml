@@ -1,0 +1,210 @@
+name: pd-ci
+description: >-
+  Run prompt-doctor's read-only CI gate (`pd ci`) against a diff's changed
+  files. Installs prompt-doctor from this action's own checkout — no token,
+  no clone of the consumer repo needed.
+
+inputs:
+  base-ref:
+    description: 'Diff against this ref (e.g. origin/main). Needed unless changed-files is set.'
+    required: false
+    default: ''
+  head-ref:
+    description: 'Diff up to this ref. Default HEAD. Only used with base-ref.'
+    required: false
+    default: ''
+  changed-files:
+    description: 'Newline-delimited list of explicit changed files. Overrides base-ref/head-ref.'
+    required: false
+    default: ''
+  target-model:
+    description: 'Comma or newline separated target model ids (catalog or platform). Default: models.enabled.'
+    required: false
+    default: ''
+  include-kind:
+    description: 'Comma or newline separated kinds to restrict to (skill, prompt, memory, lesson, graph).'
+    required: false
+    default: ''
+  deterministic-only:
+    description: 'Skip all LLM calls; run only the deterministic checks.'
+    required: false
+    default: 'false'
+  jobs:
+    description: 'Worker concurrency.'
+    required: false
+    default: '4'
+  fail-on:
+    description: 'Minimum severity that fails the gate: high, medium, low, never.'
+    required: false
+    default: 'high'
+  format:
+    description: 'Output format: text, json, or github.'
+    required: false
+    default: 'github'
+  max-files:
+    description: 'Scan at most this many changed files.'
+    required: false
+    default: '25'
+  timeout-s:
+    description: 'Overall wall-clock budget, in seconds.'
+    required: false
+    default: ''
+  effort:
+    description: 'Override judge effort for this run.'
+    required: false
+    default: ''
+  advisory:
+    description: >-
+      When true, this step always succeeds regardless of pd's exit code —
+      exit-code, findings-file, and findings-count are still published. Use
+      for the LLM-judged tier so a gateway outage or a finding never blocks
+      the build. Default false: a plain call blocks on exit 2 (findings) or
+      exit 1 (operational error), matching a deterministic gate.
+    required: false
+    default: 'false'
+  working-directory:
+    description: 'Directory to run pd ci in (the checked-out consumer repo, or a subdirectory of it).'
+    required: false
+    default: '.'
+  python-version:
+    description: 'Python version for the prompt-doctor install.'
+    required: false
+    default: '3.12'
+
+outputs:
+  exit-code:
+    description: "pd ci's real exit code: 0 clean, 2 findings at/above fail-on, 1 operational error."
+    value: ${{ steps.pd-ci.outputs.exit-code }}
+  findings-file:
+    description: 'Path to the JSON report, only set when format=json.'
+    value: ${{ steps.pd-ci.outputs.findings-file }}
+  findings-count:
+    description: 'Total finding count for this run.'
+    value: ${{ steps.pd-ci.outputs.findings-count }}
+
+runs:
+  using: composite
+  steps:
+    - name: Resolve prompt-doctor repo root
+      id: pd-repo
+      shell: bash
+      run: |
+        root="$(cd "${{ github.action_path }}/../../.." && pwd)"
+        echo "root=$root" >> "$GITHUB_OUTPUT"
+
+    - name: Set up Python
+      uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0, sha-pinned
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Hash prompt-doctor's lockfile
+      id: pd-lock
+      shell: bash
+      env:
+        PD_ROOT: ${{ steps.pd-repo.outputs.root }}
+      run: |
+        hash="$(sha256sum "$PD_ROOT/uv.lock" | cut -d' ' -f1)"
+        echo "hash=$hash" >> "$GITHUB_OUTPUT"
+
+    - name: Restore uv cache
+      uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+      with:
+        path: ~/.cache/uv
+        key: pd-ci-uv-${{ runner.os }}-py${{ inputs.python-version }}-${{ steps.pd-lock.outputs.hash }}
+        restore-keys: |
+          pd-ci-uv-${{ runner.os }}-py${{ inputs.python-version }}-
+
+    - name: Install uv
+      shell: bash
+      run: python -m pip install --disable-pip-version-check --quiet uv
+
+    - name: Install prompt-doctor
+      shell: bash
+      env:
+        PD_ROOT: ${{ steps.pd-repo.outputs.root }}
+      run: |
+        uv tool install --python "$(command -v python)" "$PD_ROOT"
+        echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+    - name: Run pd ci
+      id: pd-ci
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        PD_BASE_REF: ${{ inputs.base-ref }}
+        PD_HEAD_REF: ${{ inputs.head-ref }}
+        PD_CHANGED_FILES: ${{ inputs.changed-files }}
+        PD_TARGET_MODEL: ${{ inputs.target-model }}
+        PD_INCLUDE_KIND: ${{ inputs.include-kind }}
+        PD_DETERMINISTIC_ONLY: ${{ inputs.deterministic-only }}
+        PD_JOBS: ${{ inputs.jobs }}
+        PD_FAIL_ON: ${{ inputs.fail-on }}
+        PD_FORMAT: ${{ inputs.format }}
+        PD_MAX_FILES: ${{ inputs.max-files }}
+        PD_TIMEOUT_S: ${{ inputs.timeout-s }}
+        PD_EFFORT: ${{ inputs.effort }}
+        PD_ADVISORY: ${{ inputs.advisory }}
+      run: |
+        args=()
+        [ -n "$PD_BASE_REF" ] && args+=(--base-ref "$PD_BASE_REF")
+        [ -n "$PD_HEAD_REF" ] && args+=(--head-ref "$PD_HEAD_REF")
+        if [ -n "$PD_CHANGED_FILES" ]; then
+          while IFS= read -r f; do
+            [ -n "$f" ] && args+=(--changed-file "$f")
+          done <<< "$PD_CHANGED_FILES"
+        fi
+        if [ -n "$PD_TARGET_MODEL" ]; then
+          while IFS= read -r m; do
+            m="$(echo "$m" | xargs)"
+            [ -n "$m" ] && args+=(--target-model "$m")
+          done <<< "$(echo "$PD_TARGET_MODEL" | tr ',' '\n')"
+        fi
+        if [ -n "$PD_INCLUDE_KIND" ]; then
+          while IFS= read -r k; do
+            k="$(echo "$k" | xargs)"
+            [ -n "$k" ] && args+=(--include-kind "$k")
+          done <<< "$(echo "$PD_INCLUDE_KIND" | tr ',' '\n')"
+        fi
+        [ "$PD_DETERMINISTIC_ONLY" = "true" ] && args+=(--deterministic-only)
+        [ -n "$PD_JOBS" ] && args+=(--jobs "$PD_JOBS")
+        [ -n "$PD_FAIL_ON" ] && args+=(--fail-on "$PD_FAIL_ON")
+        [ -n "$PD_FORMAT" ] && args+=(--format "$PD_FORMAT")
+        [ -n "$PD_MAX_FILES" ] && args+=(--max-files "$PD_MAX_FILES")
+        [ -n "$PD_TIMEOUT_S" ] && args+=(--timeout-s "$PD_TIMEOUT_S")
+        [ -n "$PD_EFFORT" ] && args+=(--effort "$PD_EFFORT")
+
+        tmp="${RUNNER_TEMP:-/tmp}"
+        stdout_file="$(mktemp "$tmp/pd-ci-stdout.XXXXXX")"
+        stderr_file="$(mktemp "$tmp/pd-ci-stderr.XXXXXX")"
+
+        pd ci "${args[@]}" >"$stdout_file" 2>"$stderr_file"
+        exit_code=$?
+
+        cat "$stdout_file"
+        cat "$stderr_file" >&2
+
+        findings_file=""
+        findings_count="0"
+        if [ "$PD_FORMAT" = "json" ]; then
+          findings_file="$tmp/pd-ci-findings.json"
+          cp "$stdout_file" "$findings_file"
+          findings_count="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['summary']['findings'])" "$findings_file" 2>/dev/null || echo 0)"
+        elif [ "$PD_FORMAT" = "github" ]; then
+          findings_count="$(grep -cE '^::(error|warning) file=' "$stdout_file" || true)"
+        else
+          findings_count="$(grep -oE '^[0-9]+ finding' "$stdout_file" | head -1 | grep -oE '^[0-9]+' || true)"
+          [ -z "$findings_count" ] && findings_count="0"
+        fi
+
+        echo "exit-code=$exit_code" >> "$GITHUB_OUTPUT"
+        echo "findings-file=$findings_file" >> "$GITHUB_OUTPUT"
+        echo "findings-count=$findings_count" >> "$GITHUB_OUTPUT"
+
+        if [ "$exit_code" -eq 1 ]; then
+          echo "::warning::pd ci exited 1 (operational error) — the scan did NOT complete, this is not a clean result. See stderr above."
+        fi
+
+        if [ "$PD_ADVISORY" = "true" ]; then
+          exit 0
+        fi
+        exit "$exit_code"
