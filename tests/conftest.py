@@ -1,6 +1,5 @@
 from prompt_doctor.config import JudgeConfig, ModelsConfig, ScanConfig, Settings
 
-
 # Fixed, so a new default does not change what the fake findings below are tagged with.
 TEST_MODELS = ["fable-5", "opus-5", "sonnet-5", "grok-4.6", "haiku-4.5"]
 

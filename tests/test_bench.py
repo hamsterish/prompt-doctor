@@ -7,9 +7,9 @@ from prompt_doctor.bench import (
     run_bench,
     summarize_samples,
 )
-from prompt_doctor.config import BenchConfig, persist_bench
 from prompt_doctor.compare import CLI_ALIASES, resolve_agent_model, run_compare
 from prompt_doctor.compare import load_run as load_compare_run
+from prompt_doctor.config import BenchConfig, persist_bench
 from prompt_doctor.db import connect, init_db
 from prompt_doctor.models import CATALOG_IDS
 from prompt_doctor.server import create_app
