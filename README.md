@@ -140,6 +140,8 @@ prompt-doctor bench --show
 
 `prompt-doctor topics` proposes 4–6 questions from local files. It does not wait for a Review scan; if a scan already ran it uses that catalog. Thin corpora keep the shipped starter questions.
 
+Interested in benchmarking? I tested a cleaned-up CLAUDE.md against the original on real jobs, with a small and a big model, and wrote it up: [Do cleverer models need less telling? I tested it on my own website](https://hamid-afshar.com/blog/prompt-doctor-before-and-after/). That test ran whole jobs rather than using `bench`.
+
 ## Develop
 
 ```bash
