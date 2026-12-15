@@ -7,7 +7,7 @@ import yaml
 from pydantic import BaseModel, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from prompt_doctor.models import CATALOG_IDS, normalize_enabled
+from prompt_doctor.models import DEFAULT_ENABLED, normalize_enabled
 
 KIND_IDS = ("skill", "prompt", "memory", "lesson")
 KIND_ALIASES = {
@@ -112,7 +112,7 @@ class JudgeConfig(BaseModel):
 
 
 class ModelsConfig(BaseModel):
-    enabled: list[str] = Field(default_factory=lambda: list(CATALOG_IDS))
+    enabled: list[str] = Field(default_factory=lambda: list(DEFAULT_ENABLED))
 
 
 class BenchTopic(BaseModel):
@@ -146,7 +146,7 @@ class BenchConfig(BaseModel):
 
 class CompareConfig(BaseModel):
     cwd: str = "."
-    model: str = "sonnet-5"
+    model: str = "sonnet-5.5"
     effort: str = "high"
     repeats: int = 3
     timeout_s: int = 600
@@ -532,7 +532,7 @@ def persist_compare(
     if "topics" not in compare:
         compare["topics"] = list(DEFAULT_TOPICS)
     if "model" not in compare:
-        compare["model"] = "sonnet-5"
+        compare["model"] = "sonnet-5.5"
     raw["compare"] = compare
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(yaml.safe_dump(raw, sort_keys=False))

@@ -1,7 +1,8 @@
 from pathlib import Path
 
 from prompt_doctor import service
-from tests.conftest import make_settings
+from prompt_doctor.models import CATALOG_IDS
+from tests.conftest import TEST_MODELS, make_settings
 
 
 class FakeJudge:
@@ -34,8 +35,8 @@ def test_scan_then_stats(tmp_path: Path):
     assert stats["scan_paths"]
     assert stats["judge"]["worker"] == "sonnet"
     assert stats["judge"]["orchestrator"] == "opus"
-    assert stats["models"]["enabled"] == ["fable-5", "opus-5", "sonnet-5", "grok-4.6", "haiku-4.5"]
-    assert [m["id"] for m in stats["models"]["catalog"]] == stats["models"]["enabled"]
+    assert stats["models"]["enabled"] == TEST_MODELS
+    assert [m["id"] for m in stats["models"]["catalog"]] == list(CATALOG_IDS)
 
 
 def test_audit_emits_progress(tmp_path: Path):

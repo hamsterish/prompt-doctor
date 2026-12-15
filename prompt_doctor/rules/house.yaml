@@ -53,3 +53,14 @@ rules:
     fix_hint: Point at the other path. Keep one source of truth. Quote a unique line so a human can delete or slim this copy.
     source_url: house
     quote: One source of truth. Overlapping artifacts waste context every session.
+
+  - id: house/contradictions
+    title: Instructions that fight each other
+    models: []
+    kinds: [skill, prompt, memory, lesson]
+    axis: bug
+    severity: high
+    check: Two rules in the same artifact that cannot both be followed, an example or template that breaks a rule stated elsewhere in the file, or a memory that reverses a skill without saying so.
+    fix_hint: Keep one rule. Say which wins. Delete or correct the other.
+    source_url: house
+    quote: If a colleague could not follow both, the model cannot either.

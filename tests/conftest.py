@@ -1,4 +1,7 @@
-from prompt_doctor.config import JudgeConfig, ScanConfig, Settings
+from prompt_doctor.config import JudgeConfig, ModelsConfig, ScanConfig, Settings
+
+# Fixed, so a new default does not change what the fake findings below are tagged with.
+TEST_MODELS = ["fable-5", "opus-5", "sonnet-5", "grok-4.6", "haiku-4.5"]
 
 
 def make_settings(tmp_path, **scan_roots):
@@ -15,5 +18,6 @@ def make_settings(tmp_path, **scan_roots):
         data_dir=str(data),
         scan=scan,
         judge=JudgeConfig(),
+        models=ModelsConfig(enabled=list(TEST_MODELS)),
         config_path=str(tmp_path / "config.yaml"),
     )

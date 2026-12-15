@@ -7,8 +7,11 @@ from prompt_doctor.bench import (
     run_bench,
     summarize_samples,
 )
+from prompt_doctor.compare import CLI_ALIASES, resolve_agent_model, run_compare
+from prompt_doctor.compare import load_run as load_compare_run
 from prompt_doctor.config import BenchConfig, persist_bench
-from prompt_doctor.db import init_db
+from prompt_doctor.db import connect, init_db
+from prompt_doctor.models import CATALOG_IDS
 from prompt_doctor.server import create_app
 from tests.conftest import make_settings
 
@@ -221,3 +224,47 @@ def test_format_bench_report_single_arm_and_empty():
     assert "Commit voice" in filled
     assert "6,323" in filled
     assert "0.014" in filled
+
+
+def test_metrics_name_the_model_that_answered():
+    raw = '{"result": "hi", "modelUsage": {"claude-opus-5-5": {}}}'
+    assert extract_cli_metrics(raw)["model_ids"] == "claude-opus-5-5"
+    assert extract_cli_metrics('{"result": "hi"}')["model_ids"] is None
+
+
+def test_catalog_models_run_by_full_id_not_a_moving_alias():
+    assert set(CLI_ALIASES) == set(CATALOG_IDS)
+    assert resolve_agent_model("opus-5") == "claude-opus-5"
+    assert resolve_agent_model("opus-5.5") == "claude-opus-5-5"
+    assert not {"opus", "sonnet", "haiku", "fable"} & set(CLI_ALIASES.values())
+
+
+def test_compare_stores_the_model_that_answered(tmp_path):
+    db = tmp_path / "pd.db"
+    init_db(db)
+    result = run_compare(
+        db_path=db,
+        arm="baseline",
+        cwd=str(tmp_path),
+        model="opus-5.5",
+        effort="low",
+        repeats=1,
+        topics=[{"id": "t", "title": "T", "prompt": "q"}],
+        description="note",
+        invoke=lambda **kw: {"duration_ms": 1, "model_ids": kw["model"]},
+    )
+    samples = load_compare_run(db, result["run_id"])["samples"]
+    assert {s["model_ids"] for s in samples} == {"claude-opus-5-5"}
+
+
+def test_init_db_upgrades_a_database_made_before_model_ids(tmp_path):
+    db = tmp_path / "pd.db"
+    init_db(db)
+    with connect(db) as conn:
+        for table in ("bench_samples", "compare_samples"):
+            conn.execute(f"ALTER TABLE {table} DROP COLUMN model_ids")
+    init_db(db)
+    with connect(db) as conn:
+        for table in ("bench_samples", "compare_samples"):
+            columns = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
+            assert "model_ids" in columns

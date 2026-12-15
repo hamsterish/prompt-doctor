@@ -26,7 +26,7 @@ Python 3.12, FastAPI, SQLite, Typer, uv. HTML/JS UI, no frontend build.
 Needs Python 3.12+, [uv](https://docs.astral.sh/uv/), and a logged-in `claude`.
 
 ```bash
-git clone git@github.com:hamid-afshar/prompt-doctor.git
+git clone git@github.com:hamsterish/prompt-doctor.git
 cd prompt-doctor
 uv venv && source .venv/bin/activate
 uv pip install -e ".[dev]"
@@ -45,6 +45,16 @@ prompt-doctor serve
 Open http://127.0.0.1:8787, tick the models this machine uses, then Run audit. Same from the CLI: `prompt-doctor audit`.
 
 `ingest --offline` uses the rules shipped in git. Drop `--offline` when you want it to refetch vendor docs and recompile.
+
+The sources are in `prompt_doctor/rules/sources.yaml`. Anthropic's guides are fetched as markdown, anything else is stripped to its visible text. Each source in the pack is marked `ok`, `truncated` (only part of it was read) or `failed`.
+
+## Models
+
+The catalog is in `prompt_doctor/models.py`. A fresh config scores against the current generation; older models stay in the list so you can tick them. Platform ids resolve by family and version, so `claude-opus-5-5` is scored as `opus-5.5` and `claude-opus-5` as `opus-5`.
+
+`compare` runs a catalog model by its full id. `bench` takes whatever name you give it, and short names like `sonnet` move to each new release. Both save the model that actually answered with every sample.
+
+`judge.backend: api` still uses the Claude 5 models: it forces the tool call, which Opus 5.5 and Sonnet 5.5 reject.
 
 Optional Sunday 09:00 job on macOS (ingest + scan + audit):
 

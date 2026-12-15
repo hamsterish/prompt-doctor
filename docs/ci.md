@@ -33,7 +33,7 @@ Run two calls to the action, not one:
   with:
     fetch-depth: 0
 
-- uses: hamid-afshar/prompt-doctor/.github/actions/pd-ci@v1
+- uses: hamsterish/prompt-doctor/.github/actions/pd-ci@v1
   with:
     base-ref: origin/main
     deterministic-only: true
@@ -47,7 +47,7 @@ Run two calls to the action, not one:
   with:
     fetch-depth: 0
 
-- uses: hamid-afshar/prompt-doctor/.github/actions/pd-ci@v1
+- uses: hamsterish/prompt-doctor/.github/actions/pd-ci@v1
   with:
     base-ref: origin/main
     advisory: true
@@ -71,7 +71,7 @@ on exit 1.
 | `base-ref` | `''` | Diff against this ref. Required unless `changed-files` is set. |
 | `head-ref` | `''` | Diff up to this ref. Defaults to `HEAD`. |
 | `changed-files` | `''` | Newline-delimited explicit file list. Overrides `base-ref`/`head-ref`. |
-| `target-model` | `''` | Comma or newline separated. Catalog id (`sonnet-5`) or platform id (`claude-sonnet-4-5`, resolved by family). Default: `models.enabled`. |
+| `target-model` | `''` | Comma or newline separated. Catalog id (`sonnet-5`) or platform id (`claude-sonnet-4-5`, resolved by family and version). Default: `models.enabled`. |
 | `include-kind` | `''` | Comma or newline separated. Restrict to `skill`, `prompt`, `memory`, `lesson`, `graph`. |
 | `deterministic-only` | `false` | Skip the judge entirely; only rule-based checks run. |
 | `jobs` | `4` | Worker concurrency. |
