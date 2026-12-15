@@ -1,12 +1,30 @@
+# `url` is what findings cite. `fetch` is what ingest downloads, when a cleaner
+# version of the page exists there.
 sources:
   - id: claude-shared
     url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices
+    fetch: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices.md
+  - id: claude-fable-5-2
+    url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2
+    fetch: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5-2.md
+  - id: claude-opus-5-5
+    url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5
+    fetch: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5.md
+  - id: claude-sonnet-5-5
+    url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-5
+    fetch: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5-5.md
+  - id: claude-haiku-5-5
+    url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-haiku-5-5
+    fetch: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-haiku-5-5.md
   - id: claude-fable-5
     url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5
+    fetch: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-fable-5.md
   - id: claude-opus-5
     url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5
+    fetch: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5.md
   - id: claude-sonnet-5
     url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5
+    fetch: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-sonnet-5.md
   - id: cursor-grok-4-6
     url: https://cursor.com/help/models-and-usage/grok-4-6
   - id: xai-grok-4-6

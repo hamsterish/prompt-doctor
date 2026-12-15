@@ -98,6 +98,7 @@ CREATE TABLE IF NOT EXISTS bench_samples (
     word_count INTEGER,
     error TEXT,
     result_excerpt TEXT,
+    model_ids TEXT,
     FOREIGN KEY(run_id) REFERENCES bench_runs(id)
 );
 
@@ -137,6 +138,7 @@ CREATE TABLE IF NOT EXISTS compare_samples (
     word_count INTEGER,
     error TEXT,
     result_excerpt TEXT,
+    model_ids TEXT,
     FOREIGN KEY(run_id) REFERENCES compare_runs(id)
 );
 """
@@ -163,6 +165,11 @@ def init_db(db_path: Path) -> None:
     with connect(db_path) as conn:
         conn.execute("PRAGMA journal_mode=WAL")
         conn.executescript(SCHEMA)
+        # Databases made before model_ids existed.
+        for table in ("bench_samples", "compare_samples"):
+            columns = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
+            if "model_ids" not in columns:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN model_ids TEXT")
 
 
 def row_to_dict(row: sqlite3.Row) -> dict:

@@ -1,6 +1,13 @@
 import pytest
 
-from prompt_doctor.models import CATALOG_IDS, normalize_enabled, resolve_target_model, view
+from prompt_doctor.config import Settings
+from prompt_doctor.models import (
+    CATALOG_IDS,
+    DEFAULT_ENABLED,
+    normalize_enabled,
+    resolve_target_model,
+    view,
+)
 
 
 def test_normalize_none_is_full_catalog():
@@ -48,9 +55,19 @@ def test_resolve_target_model_accepts_catalog_id_as_is():
         ("claude-haiku-4-5", "haiku-4.5"),
         ("claude-fable-5", "fable-5"),
         ("us.anthropic.claude-opus-4-1-20250805", "opus-5"),
+        ("claude-opus-5-20260101", "opus-5"),
+        ("claude-opus-5-5", "opus-5.5"),
+        ("claude-sonnet-5-5", "sonnet-5.5"),
+        ("claude-haiku-5-5", "haiku-5.5"),
+        ("claude-fable-5-2", "fable-5.2"),
+        ("claude-fable-5-1", "fable-5.2"),
+        ("eu.anthropic.claude-opus-5-5-20260901", "opus-5.5"),
+        ("claude-opus-9", "opus-5.5"),
+        ("claude-3-5-haiku-20241022", "haiku-4.5"),
+        ("opus", "opus-5.5"),
     ],
 )
-def test_resolve_target_model_maps_platform_ids_by_family(platform_id, expected):
+def test_resolve_target_model_maps_platform_ids_by_family_and_version(platform_id, expected):
     assert resolve_target_model(platform_id) == expected
 
 
@@ -59,3 +76,10 @@ def test_resolve_target_model_unknown_id_lists_catalog():
         resolve_target_model("gpt-9-turbo")
     for model_id in CATALOG_IDS:
         assert model_id in str(exc_info.value)
+
+
+def test_fresh_config_scores_the_current_generation_only():
+    enabled = Settings().enabled_models()
+    assert enabled == list(DEFAULT_ENABLED)
+    assert "opus-5.5" in enabled
+    assert "opus-5" not in enabled

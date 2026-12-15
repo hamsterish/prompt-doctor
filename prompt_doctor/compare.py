@@ -24,13 +24,18 @@ from prompt_doctor.db import connect
 from prompt_doctor.llm import JudgeError, JudgeStopped
 from prompt_doctor.models import CATALOG, LABELS, resolve_target_model
 
-# Catalog id -> value passed to `claude --model`. Unknown ids pass through so a
-# gateway-specific name still works.
+# Catalog id -> value passed to `claude --model`. Full ids, not `opus` / `sonnet`:
+# those move to each new release, so a run would stop measuring the model it is
+# labelled with. Unknown ids pass through so a gateway-specific name still works.
 CLI_ALIASES = {
-    "opus-5": "opus",
-    "sonnet-5": "sonnet",
-    "haiku-4.5": "haiku",
-    "fable-5": "fable",
+    "fable-5.2": "claude-fable-5-2",
+    "opus-5.5": "claude-opus-5-5",
+    "sonnet-5.5": "claude-sonnet-5-5",
+    "haiku-5.5": "claude-haiku-5-5",
+    "fable-5": "claude-fable-5",
+    "opus-5": "claude-opus-5",
+    "sonnet-5": "claude-sonnet-5",
+    "haiku-4.5": "claude-haiku-4-5",
     "grok-4.6": "grok-4.6",
 }
 
@@ -506,8 +511,8 @@ def run_compare(
                             id, run_id, topic_id, topic_title, prompt, attempt, is_warmup,
                             duration_ms, duration_api_ms, num_turns, input_tokens, output_tokens,
                             cache_read_input_tokens, cache_creation_input_tokens, cost_usd,
-                            word_count, error, result_excerpt
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            word_count, error, result_excerpt, model_ids
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                         (
                             sample_id,
@@ -528,6 +533,7 @@ def run_compare(
                             metrics.get("word_count"),
                             error,
                             metrics.get("result_excerpt"),
+                            metrics.get("model_ids"),
                         ),
                     )
                 done += 1

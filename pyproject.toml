@@ -26,8 +26,8 @@ prompt-doctor = "prompt_doctor.cli:app"
 pd = "prompt_doctor.cli:app"
 
 [project.urls]
-Homepage = "https://github.com/hamid-afshar/prompt-doctor"
-Repository = "https://github.com/hamid-afshar/prompt-doctor"
+Homepage = "https://github.com/hamsterish/prompt-doctor"
+Repository = "https://github.com/hamsterish/prompt-doctor"
 
 [build-system]
 requires = ["hatchling"]

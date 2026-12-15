@@ -7,6 +7,10 @@ actually uses lives in config `models.enabled`.
 import re
 
 CATALOG: tuple[dict[str, str], ...] = (
+    {"id": "fable-5.2", "label": "Fable 5.2"},
+    {"id": "opus-5.5", "label": "Opus 5.5"},
+    {"id": "sonnet-5.5", "label": "Sonnet 5.5"},
+    {"id": "haiku-5.5", "label": "Haiku 5.5"},
     {"id": "fable-5", "label": "Fable 5"},
     {"id": "opus-5", "label": "Opus 5"},
     {"id": "sonnet-5", "label": "Sonnet 5"},
@@ -17,20 +21,41 @@ CATALOG: tuple[dict[str, str], ...] = (
 CATALOG_IDS: tuple[str, ...] = tuple(item["id"] for item in CATALOG)
 LABELS: dict[str, str] = {item["id"]: item["label"] for item in CATALOG}
 
-# Vendor/platform model ids drift (dated snapshots, region prefixes, point
-# releases); the family name inside them does not. Map family -> the one
-# catalog entry Prompt Doctor scores against for that family.
-_FAMILY_TO_CATALOG: dict[str, str] = {
-    "opus": "opus-5",
-    "sonnet": "sonnet-5",
-    "haiku": "haiku-4.5",
-    "fable": "fable-5",
-    "grok": "grok-4.6",
-}
+# What a fresh config scores against: the current generation. Older entries stay
+# in the catalog so they can still be ticked.
+DEFAULT_ENABLED: tuple[str, ...] = (
+    "fable-5.2",
+    "opus-5.5",
+    "sonnet-5.5",
+    "haiku-5.5",
+    "grok-4.6",
+)
+
+Version = tuple[int, int]
+
+_FAMILIES = ("opus", "sonnet", "haiku", "fable", "grok")
+# Version numbers are one or two digits, so a dated suffix (20250805) never
+# reads as one. It normally follows the family name; Claude 3 ids put it first.
+_VERSION = r"(\d{1,2})(?:[.\-](\d{1,2}))?(?!\d)"
 _FAMILY_PATTERN = re.compile(
-    r"(?:^|[.\-_/])(" + "|".join(_FAMILY_TO_CATALOG) + r")(?:[.\-_]|$|(?=\d))",
+    r"(?:^|[.\-_/])(" + "|".join(_FAMILIES) + r")(?:[.\-_]?" + _VERSION + r"|[.\-_]|$)",
     re.IGNORECASE,
 )
+_LEADING_VERSION = re.compile(r"(?:^|[.\-_/])" + _VERSION + r"[.\-_]$")
+
+
+def _version(major: str | None, minor: str | None) -> Version | None:
+    return (int(major), int(minor or 0)) if major else None
+
+
+def _catalog_versions(family: str) -> list[tuple[Version, str]]:
+    out = []
+    for model_id in CATALOG_IDS:
+        name, _, number = model_id.partition("-")
+        if name == family:
+            major, _, minor = number.partition(".")
+            out.append(((int(major), int(minor or 0)), model_id))
+    return sorted(out)
 
 
 def known(model_id: str) -> bool:
@@ -40,17 +65,27 @@ def known(model_id: str) -> bool:
 def resolve_target_model(model_id: str) -> str:
     """Map a catalog id or a platform/vendor model id to its catalog target.
 
-    Accepts a catalog id as-is (`sonnet-5`). Otherwise looks for a known
-    model family anywhere in the id (`claude-sonnet-4-5`, `claude-sonnet-4-6`,
-    `eu.anthropic.claude-sonnet-5`) and resolves to that family's current
-    catalog entry, regardless of the vendor version string attached to it.
+    Accepts a catalog id as-is (`sonnet-5.5`). Otherwise reads the family and
+    version out of the id (`claude-opus-5-5`, `eu.anthropic.claude-sonnet-5`).
+    A version the catalog does not have goes to the next one up, or to the
+    newest when there is none. A bare family name (`opus`) means the newest,
+    the same way the Claude Code CLI reads it.
     """
     if model_id in LABELS:
         return model_id
     match = _FAMILY_PATTERN.search(model_id)
-    if match:
-        return _FAMILY_TO_CATALOG[match.group(1).lower()]
-    raise ValueError(f"unknown target model: {model_id}. catalog: {', '.join(CATALOG_IDS)}")
+    if not match:
+        raise ValueError(f"unknown target model: {model_id}. catalog: {', '.join(CATALOG_IDS)}")
+    known_versions = _catalog_versions(match.group(1).lower())
+    wanted = _version(match.group(2), match.group(3))
+    if wanted is None:
+        leading = _LEADING_VERSION.search(model_id[: match.start(1)])
+        wanted = _version(leading.group(1), leading.group(2)) if leading else None
+    if wanted is not None:
+        for version, target in known_versions:
+            if version >= wanted:
+                return target
+    return known_versions[-1][1]
 
 
 def normalize_enabled(ids: list[str] | tuple[str, ...] | None, *, strict: bool = False) -> list[str]:

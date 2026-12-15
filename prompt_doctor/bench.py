@@ -129,6 +129,7 @@ def extract_cli_metrics(raw: str) -> dict[str, Any]:
     if data.get("is_error"):
         raise JudgeError(str(data.get("result") or data.get("error") or "claude CLI reported an error"))
     usage = data.get("usage") if isinstance(data.get("usage"), dict) else {}
+    used = data.get("modelUsage") if isinstance(data.get("modelUsage"), dict) else {}
     result = data.get("result")
     if isinstance(result, dict):
         body = json.dumps(result)
@@ -145,6 +146,8 @@ def extract_cli_metrics(raw: str) -> dict[str, Any]:
         "cost_usd": data.get("total_cost_usd"),
         "word_count": word_count(body),
         "result_excerpt": body[:800],
+        # What actually answered, which an alias like `opus` does not tell you.
+        "model_ids": ",".join(sorted(used)) or None,
     }
 
 
@@ -541,8 +544,8 @@ def run_bench(
                             id, run_id, topic_id, topic_title, prompt, attempt, is_warmup,
                             duration_ms, duration_api_ms, num_turns, input_tokens, output_tokens,
                             cache_read_input_tokens, cache_creation_input_tokens, cost_usd,
-                            word_count, error, result_excerpt
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            word_count, error, result_excerpt, model_ids
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                         (
                             sample_id,
@@ -563,6 +566,7 @@ def run_bench(
                             metrics.get("word_count"),
                             error,
                             metrics.get("result_excerpt"),
+                            metrics.get("model_ids"),
                         ),
                     )
                 done += 1
