@@ -1,5 +1,6 @@
 import httpx
 
+from prompt_doctor.audit import relevant_rules
 from prompt_doctor.ingest import merge_pack, week_id
 from prompt_doctor.models import DEFAULT_ENABLED
 from prompt_doctor.ruleset import (
@@ -124,3 +125,11 @@ def test_contradictions_survive_a_recompile_that_returns_nothing_about_them(tmp_
 
     pack = build_pack(make_settings(tmp_path), judge=Compiler())
     assert "house/contradictions" in {r["id"] for r in pack["rules"]}
+
+
+def test_obvious_advice_is_checked_for_every_model_in_skills_and_prompts(tmp_path):
+    pack = build_pack(make_settings(tmp_path), use_network=False)
+    for model in DEFAULT_ENABLED:
+        for kind in ("skill", "prompt"):
+            ids = {r["id"] for r in relevant_rules(pack, kind, model_ids=[model])}
+            assert "house/obvious-advice" in ids
