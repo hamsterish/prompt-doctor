@@ -110,3 +110,17 @@ def test_build_pack_compiles_only_fetched_docs_and_records_status(tmp_path, monk
     assert "https://b" not in seen["user"]
     assert [s["status"] for s in pack["sources"]] == ["truncated", "failed"]
     assert "shared/new" in {r["id"] for r in pack["rules"]}
+
+
+def test_contradictions_survive_a_recompile_that_returns_nothing_about_them(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        "prompt_doctor.ruleset.fetch_docs",
+        lambda: [{"id": "a", "url": "https://a", "text": "advice", "status": "ok"}],
+    )
+
+    class Compiler:
+        def complete_tool(self, *, system, user, tool):
+            return {"rules": []}
+
+    pack = build_pack(make_settings(tmp_path), judge=Compiler())
+    assert "house/contradictions" in {r["id"] for r in pack["rules"]}
